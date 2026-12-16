@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const name = readdirSync('/input')[0];
-const rows = JSON.parse(readFileSync('/input/' + name, 'utf8'));
+const inDir = process.env.MAKEFUN_INPUT_DIR || '/input';
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
+const name = readdirSync(inDir)[0];
+const rows = JSON.parse(readFileSync(inDir + '/' + name, 'utf8'));
 
 const colIndex = Object.create(null);
 const colNames = [];
@@ -67,4 +69,4 @@ for (let r = 0; r < flatRows.length; r++) {
   parts[r + 1] = cells.join(',');
 }
 
-writeFileSync('/output/' + name.replace(/\.in$/, '.out'), parts.join('\n') + '\n');
+writeFileSync(outDir + '/' + name.replace(/\.in$/, '.out'), parts.join('\n') + '\n');
