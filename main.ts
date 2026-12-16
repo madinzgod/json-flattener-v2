@@ -10,11 +10,18 @@ const colNames = [];
 const flatRows = new Array(rows.length);
 const quoteRe = /[",\n\r]/;
 
+function quote(s) {
+  return s !== '' && quoteRe.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+// Cells are stored already CSV-quoted: numbers and booleans can never hold
+// a comma, quote or newline, so only strings and arrays pay the quote test,
+// and the output loops below never re-test a cell.
 function fmt(v) {
   if (v === null) return '';
   const t = typeof v;
-  if (t === 'string') return v;
-  if (t === 'object') return JSON.stringify(v);
+  if (t === 'string') return quote(v);
+  if (t === 'object') return quote(JSON.stringify(v));
   return '' + v;
 }
 
@@ -50,10 +57,6 @@ const sorted = colNames.slice().sort();
 const pos = new Int32Array(colNames.length);
 for (let i = 0; i < sorted.length; i++) pos[colIndex[sorted[i]]] = i;
 
-function quote(s) {
-  return s !== '' && quoteRe.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-}
-
 const parts = new Array(flatRows.length + 1);
 const header = new Array(sorted.length);
 for (let i = 0; i < sorted.length; i++) header[i] = quote(sorted[i]);
@@ -67,7 +70,7 @@ for (let r = 0; r < flatRows.length; r++) {
     // Dense row: placing into a full cells array beats sorting the pairs.
     const cells = new Array(n).fill('');
     for (let i = 0; i < out.length; i += 2) {
-      cells[pos[out[i]]] = quote(out[i + 1]);
+      cells[pos[out[i]]] = out[i + 1];
     }
     parts[r + 1] = cells.join(',');
     continue;
@@ -91,7 +94,7 @@ for (let r = 0; r < flatRows.length; r++) {
   let line = '';
   let prev = -1;
   for (let i = 0; i < out.length; i += 2) {
-    line += ','.repeat(out[i] - prev) + quote(out[i + 1]);
+    line += ",".repeat(out[i] - prev) + out[i + 1];
     prev = out[i];
   }
   // Trailing empty cells: n-1-prev commas after the last value; a row with
