@@ -61,12 +61,43 @@ parts[0] = header.join(',');
 
 const n = colNames.length;
 for (let r = 0; r < flatRows.length; r++) {
-  const cells = new Array(n).fill('');
   const out = flatRows[r];
-  for (let i = 0; i < out.length; i += 2) {
-    cells[pos[out[i]]] = quote(out[i + 1]);
+  const k = out.length / 2;
+  if (k * 4 >= n || k > 128) {
+    // Dense row: placing into a full cells array beats sorting the pairs.
+    const cells = new Array(n).fill('');
+    for (let i = 0; i < out.length; i += 2) {
+      cells[pos[out[i]]] = quote(out[i + 1]);
+    }
+    parts[r + 1] = cells.join(',');
+    continue;
   }
-  parts[r + 1] = cells.join(',');
+  // Sparse row: sort the few pairs by sorted-column position (insertion
+  // sort on the flat pair array) and emit comma runs for the empty span,
+  // instead of allocating and joining an n-wide array of empty strings.
+  for (let i = 0; i < out.length; i += 2) out[i] = pos[out[i]];
+  for (let i = 2; i < out.length; i += 2) {
+    const p = out[i];
+    const v = out[i + 1];
+    let j = i - 2;
+    while (j >= 0 && out[j] > p) {
+      out[j + 2] = out[j];
+      out[j + 3] = out[j + 1];
+      j -= 2;
+    }
+    out[j + 2] = p;
+    out[j + 3] = v;
+  }
+  let line = '';
+  let prev = -1;
+  for (let i = 0; i < out.length; i += 2) {
+    line += ','.repeat(out[i] - prev) + quote(out[i + 1]);
+    prev = out[i];
+  }
+  // Trailing empty cells: n-1-prev commas after the last value; a row with
+  // no values at all is n-1 commas (or empty when there are no columns).
+  line = k === 0 ? ','.repeat(Math.max(n - 1, 0)) : line.slice(1) + ','.repeat(n - 1 - prev);
+  parts[r + 1] = line;
 }
 
 writeFileSync(outDir + '/' + name.replace(/\.in$/, '.out'), parts.join('\n') + '\n');
