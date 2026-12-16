@@ -54,9 +54,8 @@ const pos = new Int32Array(colNames.length);
 for (let i = 0; i < sorted.length; i++) pos[colIndex[sorted[i]]] = i;
 
 const parts = new Array(flatRows.length + 1);
-const header = new Array(sorted.length);
-for (let i = 0; i < sorted.length; i++) header[i] = quote(sorted[i]);
-parts[0] = header.join(',');
+for (let i = 0; i < sorted.length; i++) sorted[i] = quote(sorted[i]);
+parts[0] = sorted.join(',');
 
 const n = colNames.length;
 for (let r = 0; r < flatRows.length; r++) {
