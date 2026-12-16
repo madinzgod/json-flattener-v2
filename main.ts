@@ -17,13 +17,6 @@ function quote(s) {
 // Cells are stored already CSV-quoted: numbers and booleans can never hold
 // a comma, quote or newline, so only strings and arrays pay the quote test,
 // and the output loops below never re-test a cell.
-function fmt(v) {
-  if (v === null) return '';
-  const t = typeof v;
-  if (t === 'string') return quote(v);
-  if (t === 'object') return quote(JSON.stringify(v));
-  return '' + v;
-}
 
 function walk(obj, prefix, out) {
   const keys = Object.keys(obj);
@@ -40,7 +33,8 @@ function walk(obj, prefix, out) {
         colIndex[path] = idx;
         colNames.push(path);
       }
-      out.push(idx, fmt(v));
+      const t = typeof v;
+      out.push(idx, v === null ? '' : t === 'string' ? quote(v) : t === 'object' ? quote(JSON.stringify(v)) : '' + v);
     }
   }
 }
@@ -91,16 +85,19 @@ for (let r = 0; r < flatRows.length; r++) {
     out[j + 2] = p;
     out[j + 3] = v;
   }
-  let line = '';
-  let prev = -1;
-  for (let i = 0; i < out.length; i += 2) {
-    line += ",".repeat(out[i] - prev) + out[i + 1];
+  if (k === 0) {
+    // A row with no values is n-1 commas (empty when there are no columns).
+    parts[r + 1] = ','.repeat(Math.max(n - 1, 0));
+    continue;
+  }
+  let line = ','.repeat(out[0]) + out[1];
+  let prev = out[0];
+  for (let i = 2; i < out.length; i += 2) {
+    line += ','.repeat(out[i] - prev) + out[i + 1];
     prev = out[i];
   }
-  // Trailing empty cells: n-1-prev commas after the last value; a row with
-  // no values at all is n-1 commas (or empty when there are no columns).
-  line = k === 0 ? ','.repeat(Math.max(n - 1, 0)) : line.slice(1) + ','.repeat(n - 1 - prev);
-  parts[r + 1] = line;
+  // Trailing empty cells: n-1-prev commas after the last value.
+  parts[r + 1] = line + ','.repeat(n - 1 - prev);
 }
 
 writeFileSync(outDir + '/' + name.replace(/\.in$/, '.out'), parts.join('\n') + '\n');
