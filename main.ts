@@ -47,7 +47,9 @@ for (let r = 0; r < rows.length; r++) {
 // Column order is fixed only after every row has been seen, so cells are
 // stored as index pairs first and placed into sorted order afterwards.
 
-const sorted = colNames.slice().sort();
+// Sort in place: colIndex still maps each name to its first-seen index, so
+// no copy of the column list is needed to build the position map.
+const sorted = colNames.sort();
 const pos = new Int32Array(colNames.length);
 for (let i = 0; i < sorted.length; i++) pos[colIndex[sorted[i]]] = i;
 
